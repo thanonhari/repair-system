@@ -1,0 +1,481 @@
+เพิ่มโค้ดนี้ใน index.txt (ก่อนส่วน API Routes)
+
+// Repair Form Page - Complete Multi-step Form
+if (url.pathname === '/repair') {
+  const repairHtml = `<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบสารสนเทศเพื่อการแจ้งซ่อมคอมพิวเตอร์</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <style>
+    .bg-primary { background-color: #2563eb; }
+    .btn-primary { background-color: #2563eb; color: white; }
+    .btn-primary:hover { background-color: #1d4ed8; }
+    .btn-secondary { background-color: #6b7280; color: white; }
+    .btn-secondary:hover { background-color: #4b5563; }
+    .input-field { 
+      border: 1px solid #d1d5db; 
+      padding: 0.75rem; 
+      border-radius: 0.375rem; 
+      width: 100%;
+    }
+    .input-field:focus { 
+      outline: none; 
+      ring: 2px solid #2563eb; 
+      border-color: #2563eb;
+    }
+    .input-with-icon { position: relative; }
+    .input-icon { 
+      position: absolute; 
+      left: 0.75rem; 
+      top: 50%; 
+      transform: translateY(-50%); 
+      color: #6b7280;
+    }
+    .input-with-icon input { padding-left: 2.5rem; }
+    .form-section { 
+      background: white; 
+      padding: 2rem; 
+      border-radius: 0.5rem; 
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      margin-bottom: 1.5rem;
+    }
+    .section-title { 
+      color: #1f2937; 
+      margin-bottom: 1.5rem; 
+      border-bottom: 2px solid #e5e7eb; 
+      padding-bottom: 0.5rem;
+    }
+    .steps { display: flex; justify-content: space-between; margin-bottom: 2rem; }
+    .step { 
+      flex: 1; 
+      text-align: center; 
+      padding: 1rem; 
+      position: relative;
+      opacity: 0.5;
+    }
+    .step.active { opacity: 1; }
+    .step.active .step-icon { background: #2563eb; color: white; }
+    .step-icon { 
+      width: 3rem; 
+      height: 3rem; 
+      border-radius: 50%; 
+      background: #e5e7eb; 
+      display: flex; 
+      align-items: center; 
+      justify-content: center; 
+      margin: 0 auto 0.5rem;
+    }
+    .step-text { font-weight: 600; }
+    .btn { 
+      padding: 0.75rem 1.5rem; 
+      border-radius: 0.375rem; 
+      font-weight: 600; 
+      cursor: pointer; 
+      border: none;
+      transition: all 0.3s;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .file-upload { 
+      border: 2px dashed #d1d5db; 
+      padding: 2rem; 
+      text-align: center; 
+      border-radius: 0.5rem;
+      cursor: pointer;
+    }
+    .file-upload:hover { border-color: #2563eb; }
+    .hidden { display: none; }
+    .university-logo { width: 80px; height: 80px; margin: 0 auto 1rem; }
+  </style>
+</head>
+
+<body class="bg-gray-100">
+  <div class="container mx-auto max-w-4xl py-8">
+    <!-- Header -->
+    <div class="text-center mb-8">
+      <div class="university-logo">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 1L1 6L12 11L23 6L12 1Z" fill="#2c7744" />
+          <path d="M19 9V14.5C19 17 16 19 12 19C8 19 5 17 5 14.5V9" stroke="#2c7744" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M12 22C10.9 22 10 21.1 10 20V16H14V20C14 21.1 13.1 22 12 22Z" fill="#f9e076" />
+        </svg>
+      </div>
+      <h1 class="text-2xl font-bold text-gray-800 mb-1">มหาวิทยาลัยราชภัฎ</h1>
+      <p class="text-gray-600">โปรแกรมระบบแจ้งซ่อม โดย งานติดตั้งและซ่อมบำรุง</p>
+    </div>
+
+    <!-- Progress Steps -->
+    <div class="steps">
+      <div class="step active" id="step1-indicator">
+        <div class="step-icon"><i class="fas fa-user"></i></div>
+        <div class="step-text">ข้อมูลผู้แจ้ง</div>
+      </div>
+      <div class="step" id="step2-indicator">
+        <div class="step-icon"><i class="fas fa-tools"></i></div>
+        <div class="step-text">รายละเอียดการซ่อม</div>
+      </div>
+      <div class="step" id="step3-indicator">
+        <div class="step-icon"><i class="fas fa-check"></i></div>
+        <div class="step-text">ยืนยันข้อมูล</div>
+      </div>
+    </div>
+
+    <form id="repairForm">
+      <!-- Hidden Fields -->
+      <input type="hidden" id="userUuid" name="userUuid" value="temp" />
+
+      <!-- Step 1: User Information -->
+      <div id="step1" class="form-section">
+        <h2 class="text-xl font-semibold section-title">
+          <i class="fas fa-user-circle mr-2"></i>ข้อมูลผู้แจ้ง
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <label for="fullName" class="block text-gray-700 font-medium mb-2">ชื่อผู้แจ้ง <span class="text-red-500">*</span></label>
+            <div class="input-with-icon">
+              <i class="fas fa-user input-icon"></i>
+              <input type="text" id="fullName" name="fullName" class="input-field" placeholder="ชื่อ-นามสกุล" required />
+            </div>
+          </div>
+
+          <div>
+            <label for="email" class="block text-gray-700 font-medium mb-2">อีเมล <span class="text-red-500">*</span></label>
+            <div class="input-with-icon">
+              <i class="fas fa-envelope input-icon"></i>
+              <input type="email" id="email" name="email" class="input-field" placeholder="example@email.com" required />
+            </div>
+          </div>
+
+          <div>
+            <label for="position" class="block text-gray-700 font-medium mb-2">ตำแหน่ง <span class="text-red-500">*</span></label>
+            <div class="input-with-icon">
+              <i class="fas fa-id-badge input-icon"></i>
+              <input type="text" id="position" name="position" class="input-field" placeholder="ตำแหน่งงาน" required />
+            </div>
+          </div>
+
+          <div>
+            <label for="department" class="block text-gray-700 font-medium mb-2">หน่วยงาน <span class="text-red-500">*</span></label>
+            <div class="input-with-icon">
+              <i class="fas fa-building input-icon"></i>
+              <input type="text" id="department" name="department" class="input-field" placeholder="หน่วยงาน" required />
+            </div>
+          </div>
+
+          <div>
+            <label for="location" class="block text-gray-700 font-medium mb-2">สถานที่ตั้ง <span class="text-red-500">*</span></label>
+            <div class="input-with-icon">
+              <i class="fas fa-map-marker-alt input-icon"></i>
+              <input type="text" id="location" name="location" class="input-field" placeholder="สถานที่ตั้ง" required />
+            </div>
+          </div>
+
+          <div>
+            <label for="phone" class="block text-gray-700 font-medium mb-2">เบอร์โทรภายใน <span class="text-red-500">*</span></label>
+            <div class="input-with-icon">
+              <i class="fas fa-phone-alt input-icon"></i>
+              <input type="text" id="phone" name="phone" class="input-field" placeholder="1234" maxlength="4" required />
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-between mt-6">
+          <button type="button" class="btn btn-secondary" onclick="window.location.href='/'">
+            <i class="fas fa-times mr-2"></i> ยกเลิก
+          </button>
+          <button type="button" class="btn btn-primary" onclick="nextStep(2)">
+            ถัดไป <i class="fas fa-arrow-right ml-2"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 2: Repair Details -->
+      <div id="step2" class="form-section hidden">
+        <h2 class="text-xl font-semibold section-title">
+          <i class="fas fa-tools mr-2"></i>รายละเอียดการแจ้งซ่อม
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+          <div>
+            <label for="reportDate" class="block text-gray-700 font-medium mb-2">วันที่แจ้ง <span class="text-red-500">*</span></label>
+            <div class="input-with-icon">
+              <i class="fas fa-calendar-alt input-icon"></i>
+              <input type="date" id="reportDate" name="reportDate" class="input-field" required />
+            </div>
+          </div>
+
+          <div>
+            <label for="reportTime" class="block text-gray-700 font-medium mb-2">เวลาที่แจ้ง <span class="text-red-500">*</span></label>
+            <div class="input-with-icon">
+              <i class="fas fa-clock input-icon"></i>
+              <input type="time" id="reportTime" name="reportTime" class="input-field" required />
+            </div>
+          </div>
+
+          <div>
+            <label for="assetName" class="block text-gray-700 font-medium mb-2">ชื่อครุภัณฑ์ <span class="text-red-500">*</span></label>
+            <div class="input-with-icon">
+              <i class="fas fa-desktop input-icon"></i>
+              <input type="text" id="assetName" name="assetName" class="input-field" placeholder="คอมพิวเตอร์, โน้ตบุ๊ค, ฯลฯ" required />
+            </div>
+          </div>
+
+          <div>
+            <label for="assetNumber" class="block text-gray-700 font-medium mb-2">หมายเลขครุภัณฑ์ <span class="text-red-500">*</span></label>
+            <div class="input-with-icon">
+              <i class="fas fa-barcode input-icon"></i>
+              <input type="text" id="assetNumber" name="assetNumber" class="input-field" placeholder="123.4567.89/2565" required />
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-6">
+          <label for="issueDescription" class="block text-gray-700 font-medium mb-2">ลักษณะอาการเสีย <span class="text-red-500">*</span></label>
+          <div class="input-with-icon">
+            <i class="fas fa-exclamation-circle input-icon" style="top: 15px"></i>
+            <textarea id="issueDescription" name="issueDescription" rows="4" class="input-field" placeholder="อธิบายอาการเสียโดยละเอียด..." required></textarea>
+          </div>
+        </div>
+
+        <div class="flex justify-between mt-6">
+          <button type="button" class="btn btn-secondary" onclick="prevStep(1)">
+            <i class="fas fa-arrow-left mr-2"></i> ย้อนกลับ
+          </button>
+          <button type="button" class="btn btn-primary" onclick="nextStep(3)">
+            ถัดไป <i class="fas fa-arrow-right ml-2"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 3: Confirmation -->
+      <div id="step3" class="form-section hidden">
+        <h2 class="text-xl font-semibold section-title">
+          <i class="fas fa-check-circle mr-2"></i>ยืนยันข้อมูลการแจ้งซ่อม
+        </h2>
+
+        <div class="bg-gray-50 p-6 rounded-lg border border-gray-200 mb-6">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <div><strong>ชื่อผู้แจ้ง:</strong> <span id="confirm-fullName"></span></div>
+            <div><strong>อีเมล:</strong> <span id="confirm-email"></span></div>
+            <div><strong>ตำแหน่ง:</strong> <span id="confirm-position"></span></div>
+            <div><strong>หน่วยงาน:</strong> <span id="confirm-department"></span></div>
+            <div><strong>สถานที่ตั้ง:</strong> <span id="confirm-location"></span></div>
+            <div><strong>เบอร์โทร:</strong> <span id="confirm-phone"></span></div>
+            <div><strong>วันที่แจ้ง:</strong> <span id="confirm-reportDate"></span></div>
+            <div><strong>เวลาที่แจ้ง:</strong> <span id="confirm-reportTime"></span></div>
+            <div><strong>ชื่อครุภัณฑ์:</strong> <span id="confirm-assetName"></span></div>
+            <div><strong>หมายเลขครุภัณฑ์:</strong> <span id="confirm-assetNumber"></span></div>
+          </div>
+          <div>
+            <strong>ลักษณะอาการเสีย:</strong>
+            <p id="confirm-issueDescription" class="mt-2 p-3 bg-white rounded border"></p>
+          </div>
+        </div>
+
+        <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-6">
+          <div class="flex">
+            <div class="flex-shrink-0">
+              <i class="fas fa-exclamation-triangle text-yellow-400"></i>
+            </div>
+            <div class="ml-3">
+              <h3 class="text-sm font-medium text-yellow-800">หมายเหตุ เงื่อนไขการซ่อม</h3>
+              <div class="mt-2 text-sm text-yellow-700">
+                <ul class="list-disc pl-5 space-y-1">
+                  <li>กรุณาสำรองข้อมูลก่อนนำเครื่องส่งซ่อม</li>
+                  <li>กรุณาตรวจสอบอุปกรณ์ต่างๆ ก่อนนำเครื่องส่งซ่อม</li>
+                  <li>ติดตั้งเฉพาะโปรแกรมที่ถูกลิขสิทธิ์เท่านั้น</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center mb-6">
+          <input type="checkbox" id="termsAgree" name="termsAgree" class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500" required />
+          <label for="termsAgree" class="ml-2 block text-sm text-gray-900">
+            ข้าพเจ้ารับทราบและยอมรับเงื่อนไขการให้บริการและนโยบายความเป็นส่วนตัว
+          </label>
+        </div>
+
+        <div class="flex justify-between">
+          <button type="button" class="btn btn-secondary" onclick="prevStep(2)">
+            <i class="fas fa-arrow-left mr-2"></i> ย้อนกลับ
+          </button>
+          <button type="submit" class="btn btn-primary">
+            <i class="fas fa-paper-plane mr-2"></i> ส่งข้อมูลแจ้งซ่อม
+          </button>
+        </div>
+      </div>
+    </form>
+
+    <!-- Success Message -->
+    <div id="successMessage" class="form-section hidden text-center">
+      <div class="text-green-500 text-6xl mb-4">
+        <i class="fas fa-check-circle"></i>
+      </div>
+      <h2 class="text-2xl font-bold text-gray-800 mb-2">ส่งข้อมูลแจ้งซ่อมสำเร็จ!</h2>
+      <p class="text-gray-600 mb-4">รหัสใบแจ้งซ่อม: <span id="success-ticketId" class="font-bold text-lg"></span></p>
+      <p class="text-gray-500 mb-6">เจ้าหน้าที่จะติดต่อกลับไปในเร็วๆ นี้</p>
+      <div class="flex justify-center space-x-4">
+        <button class="btn btn-primary" onclick="window.location.href='/'">
+          <i class="fas fa-home mr-2"></i> กลับสู่หน้าหลัก
+        </button>
+        <button class="btn btn-secondary" onclick="window.location.href='/repair'">
+          <i class="fas fa-plus mr-2"></i> แจ้งซ่อมใหม่
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Set default date and time
+    document.getElementById('reportDate').valueAsDate = new Date();
+    document.getElementById('reportTime').value = new Date().toTimeString().slice(0, 5);
+
+    let currentStep = 1;
+
+    function showStep(step) {
+      // Hide all steps
+      document.getElementById('step1').classList.add('hidden');
+      document.getElementById('step2').classList.add('hidden');
+      document.getElementById('step3').classList.add('hidden');
+      document.getElementById('successMessage').classList.add('hidden');
+
+      // Show current step
+      document.getElementById('step' + step).classList.remove('hidden');
+
+      // Update step indicators
+      document.querySelectorAll('.step').forEach((stepElement, index) => {
+        if (index + 1 <= step) {
+          stepElement.classList.add('active');
+        } else {
+          stepElement.classList.remove('active');
+        }
+      });
+
+      currentStep = step;
+    }
+
+    function nextStep(step) {
+      if (validateStep(currentStep)) {
+        if (step === 3) {
+          updateConfirmation();
+        }
+        showStep(step);
+      }
+    }
+
+    function prevStep(step) {
+      showStep(step);
+    }
+
+    function validateStep(step) {
+      if (step === 1) {
+        const required = ['fullName', 'email', 'position', 'department', 'location', 'phone'];
+        for (let field of required) {
+          if (!document.getElementById(field).value.trim()) {
+            alert('กรุณากรอกข้อมูลให้ครบถ้วน');
+            document.getElementById(field).focus();
+            return false;
+          }
+        }
+      } else if (step === 2) {
+        const required = ['reportDate', 'reportTime', 'assetName', 'assetNumber', 'issueDescription'];
+        for (let field of required) {
+          if (!document.getElementById(field).value.trim()) {
+            alert('กรุณากรอกข้อมูลให้ครบถ้วน');
+            document.getElementById(field).focus();
+            return false;
+          }
+        }
+      }
+      return true;
+    }
+
+    function updateConfirmation() {
+      document.getElementById('confirm-fullName').textContent = document.getElementById('fullName').value;
+      document.getElementById('confirm-email').textContent = document.getElementById('email').value;
+      document.getElementById('confirm-position').textContent = document.getElementById('position').value;
+      document.getElementById('confirm-department').textContent = document.getElementById('department').value;
+      document.getElementById('confirm-location').textContent = document.getElementById('location').value;
+      document.getElementById('confirm-phone').textContent = document.getElementById('phone').value;
+      document.getElementById('confirm-reportDate').textContent = document.getElementById('reportDate').value;
+      document.getElementById('confirm-reportTime').textContent = document.getElementById('reportTime').value;
+      document.getElementById('confirm-assetName').textContent = document.getElementById('assetName').value;
+      document.getElementById('confirm-assetNumber').textContent = document.getElementById('assetNumber').value;
+      document.getElementById('confirm-issueDescription').textContent = document.getElementById('issueDescription').value;
+    }
+
+    // Form submission
+    document.getElementById('repairForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+
+      if (!document.getElementById('termsAgree').checked) {
+        alert('กรุณายอมรับเงื่อนไขการให้บริการ');
+        return;
+      }
+
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> กำลังส่งข้อมูล...';
+
+      try {
+        const formData = {
+          userUuid: 'temp-user',
+          fullName: document.getElementById('fullName').value,
+          email: document.getElementById('email').value,
+          position: document.getElementById('position').value,
+          department: document.getElementById('department').value,
+          location: document.getElementById('location').value,
+          phone: document.getElementById('phone').value,
+          assetName: document.getElementById('assetName').value,
+          assetNumber: document.getElementById('assetNumber').value,
+          issueDescription: document.getElementById('issueDescription').value,
+          reportDate: document.getElementById('reportDate').value,
+          reportTime: document.getElementById('reportTime').value,
+          pdpaConsent: true
+        };
+
+        const response = await fetch('/api/tickets', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(formData)
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          document.getElementById('success-ticketId').textContent = result.ticketId;
+          showStep('success');
+        } else {
+          throw new Error(result.error);
+        }
+      } catch (error) {
+        alert('เกิดข้อผิดพลาดในการส่งข้อมูล: ' + error.message);
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fas fa-paper-plane mr-2"></i> ส่งข้อมูลแจ้งซ่อม';
+      }
+    });
+
+    // Initialize first step
+    showStep(1);
+  </script>
+</body>
+</html>`;
+
+  return new Response(repairHtml, {
+    headers: { 
+      'Content-Type': 'text/html; charset=utf-8',
+      ...corsHeaders 
+    }
+  });
+}

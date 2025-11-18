@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบสารสนเทศเพื่อการแจ้งซ่อมคอมพิวเตอร์1</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.js"></script>
+  <link href="https://cdn.datatables.net/2.0.3/css/dataTables.tailwindcss.min.css" rel="stylesheet" type="text/css" />
+  <script src="https://cdn.datatables.net/2.0.3/js/dataTables.js"></script>
+  <script src="https://cdn.datatables.net/2.0.3/js/dataTables.tailwindcss.js"></script>
+
+  <?!= include('v3_stylesheet'); ?>
+</head>
+
+
+<div id="technicianTicketsModal"
+  class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+  <div class="relative top-10 mx-auto p-5 border w-full max-w-2xl shadow-lg rounded-md bg-white">
+    <div class="flex justify-between items-center pb-3 border-b">
+      <h3 class="text-2xl font-bold text-gray-800" id="modal-technician-name">รายการของช่าง...</h3>
+      <button id="closeTechModalBtn" type="button" class="cursor-pointer z-50">
+        <span class="text-black h-6 w-6 text-2xl block py-0">&times;</span>
+      </button>
+    </div>
+    <div id="technician-tickets-list" class="my-5 max-h-[60vh] overflow-y-auto pr-4">
+    </div>
+    <div class="flex justify-end pt-2 border-t">
+      <button id="closeTechModalBtn2" type="button" class="btn bg-gray-200 text-gray-700 hover:bg-gray-300">ปิด</button>
+    </div>
+  </div>
+</div>
+
+<body class="bg-gray-100">
+  <div id="app-container" class="flex h-screen bg-gray-200">
+    <!-- Sidebar -->
+    <aside id="sidebar"
+      class="bg-primary text-white w-64 min-h-screen p-4 transition-transform transform -translate-x-full md:translate-x-0">
+      <div class="sidebar-header mb-4">
+        <h2 class="text-2xl font-bold flex items-center">
+          <i class="fas fa-cog mr-2"></i>
+          ระบบสารสนเทศเพื่อการแจ้งซ่อมคอมพิวเตอร์2
+        </h2>
+      </div>
+      <nav id="main-nav" class="flex-grow">
+
+      </nav>
+      <div class="sidebar-footer">
+        <div id="user-profile" class="hidden">
+          <div class="flex items-center mb-2">
+            <img id="user-avatar" src="" alt="User Avatar" class="w-10 h-10 rounded-full mr-3">
+            <div>
+              <p id="user-name" class="font-semibold"></p>
+              <p id="user-role" class="text-sm opacity-80"></p>
+              <p id="user-email-display" class="text-xs text-green-200 opacity-90"></p> 
+              <p id="script-user-email" class="text-xs text-yellow-300 opacity-70 mt-1"></p> 
+            </div>
+          </div>
+          <button id="logoutBtn" class="btn btn-secondary w-full">
+            <i class="fas fa-sign-out-alt mr-2"></i>ออกจากระบบ
+          </button>
+        </div>
+        <button id="showLoginBtn" class="btn btn-secondary w-full">
+          <i class="fas fa-sign-in-alt mr-2"></i>เข้าสู่ระบบ
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main id="main-content" class="flex-1 flex flex-col overflow-hidden">
+      <!-- Top Bar -->
+      <header class="bg-white shadow-md p-2 flex items-center justify-between">
+        <button id="sidebar-toggle" class="md:hidden btn btn-primary">
+          <i class="fas fa-bars"></i>
+        </button>
+        <!-- <h1 class="text-xl font-semibold text-primary">ระบบสารสนเทศเพื่อการแจ้งซ่อมคอมพิวเตอร์3</h1> -->
+        <h1 class="text-xl font-semibold text-primary flex items-center">
+          <i class="fas fa-laptop-medical mr-3"></i>
+          ระบบสารสนเทศเพื่อการแจ้งซ่อมคอมพิวเตอร์4
+        </h1>
+        <div></div>
+      </header>
+
+      <!-- Page Content -->
+      <div class="flex-1 overflow-y-auto p-4">
+
+        <!-- Start Dashboard section -->
+        <div id="dashboardSection" class="hidden p-4 animate-fadeIn">
+          <div class="bg-white p-4 rounded-lg shadow-md mb-6">
+            <div class="flex flex-wrap gap-2 mb-4">
+              <button id="filterAllBtn" class="btn btn-sm bg-blue-100 text-blue-800">ทั้งหมด</button>
+              <button id="filterTodayBtn" class="btn btn-sm bg-gray-100 text-gray-800">วันนี้</button>
+              <button id="filterMonthBtn" class="btn btn-sm bg-gray-100 text-gray-800">เดือนนี้</button>
+              <button id="filterYearBtn" class="btn btn-sm bg-gray-100 text-gray-800">ปีนี้</button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-4 items-end border-t pt-4">
+              <div class="md:col-span-2">
+                <label for="startDate" class="block text-sm font-medium text-gray-600 mb-1">หรือกำหนดช่วงเวลาเอง</label>
+                <input type="date" id="startDate" class="input-field w-full">
+              </div>
+              <div class="md:col-span-2">
+                <label for="endDate" class="block text-sm font-medium text-gray-600 mb-1">&nbsp;</label>
+                <input type="date" id="endDate" class="input-field w-full">
+              </div>
+              <div class="flex space-x-2">
+                <button id="filterBtn" class="btn btn-primary w-full flex-1">
+                <i class="fas fa-filter mr-2"></i>กรอง
+              </button>
+                <button id="resetBtn" title="ล้างตัวกรอง" class="btn bg-gray-200 text-gray-700 hover:bg-gray-300 w-auto px-3">
+                <i class="fas fa-undo"></i>
+              </button>
+              </div>
+            </div>
+          </div>
+
+
+          <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
+
+            <div class="stat-card bg-blue-500 p-4 rounded-lg shadow-lg text-white hover:bg-blue-600 transition-colors">
+              <div class="flex items-center">
+                <div class="text-2xl mr-3"><i class="fas fa-briefcase"></i></div>
+                <div>
+                  <p class="font-semibold">รายการแจ้งซ่อม</p>
+                  <p id="stats-total" class="text-3xl font-bold">0</p>
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="stat-card bg-green-500 p-4 rounded-lg shadow-lg text-white hover:bg-green-600 transition-colors">
+              <div class="flex items-center">
+                <div class="text-2xl mr-3"><i class="fas fa-check-circle"></i></div>
+                <div>
+                  <p class="font-semibold">ซ่อมสำเร็จ</p>
+                  <p id="stats-completed" class="text-3xl font-bold">0</p>
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="stat-card bg-purple-500 p-4 rounded-lg shadow-lg text-white hover:bg-purple-600 transition-colors">
+              <div class="flex items-center">
+                <div class="text-2xl mr-3"><i class="fas fa-hourglass-half"></i></div>
+                <div>
+                  <p class="font-semibold">รอดำเนินการ</p>
+                  <p id="stats-pending" class="text-3xl font-bold">0</p>
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="stat-card bg-yellow-500 p-4 rounded-lg shadow-lg text-white hover:bg-yellow-600 transition-colors">
+              <div class="flex items-center">
+                <div class="text-2xl mr-3"><i class="fas fa-external-link-alt"></i></div>
+                <div>
+                  <p class="font-semibold">ส่งซ่อมภายนอก</p>
+                  <p id="stats-external" class="text-3xl font-bold">0</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="stat-card bg-red-500 p-4 rounded-lg shadow-lg text-white hover:bg-red-600 transition-colors">
+              <div class="flex items-center">
+                <div class="text-2xl mr-3"><i class="fas fa-ban"></i></div>
+                <div>
+                  <p class="font-semibold">ยกเลิก</p>
+                  <p id="stats-cancelled" class="text-3xl font-bold">0</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="stat-card bg-custom-orange p-4 rounded-lg shadow-lg text-white transition-colors">
+              <div class="flex items-center">
+                <div class="text-2xl mr-3"><i class="fas fa-fire animate-pulse"></i></div>
+                <div>
+                  <p class="font-semibold">งานค้าง</p>
+                  <p id="stats-overdue" class="text-3xl font-bold">0</p>
+                </div>
+              </div>
+            </div>
+
+          </div>
+          <!--  -->
+
+
+          <div id="charts-container" class="grid grid-cols-1 xl:grid-cols-5 gap-6 mt-8">
+
+            <div class="bg-white p-6 rounded-lg shadow-md xl:col-span-2">
+              <h3 class="text-xl font-semibold text-gray-700 mb-4">สัดส่วนสถานะงาน</h3>
+              <div>
+                <canvas id="statusPieChart"></canvas>
+              </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-lg shadow-md xl:col-span-3">
+              <h3 class="text-xl font-semibold text-gray-700 mb-4">7 อันดับหน่วยงานที่แจ้งซ่อมสูงสุด</h3>
+              <div>
+                <canvas id="departmentBarChart"></canvas>
+              </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-lg shadow-md xl:col-span-5 mt-6">
+              <h3 class="text-xl font-semibold text-gray-700 mb-4">แนวโน้มการแจ้งซ่อมรายเดือน</h3>
+              <div>
+                <canvas id="monthlyTrendChart"></canvas>
+              </div>
+            </div>
+
+
+          </div>
+          <div class="mt-8">
+            <h3 class="text-xl font-semibold text-gray-700 mb-4">กิจกรรมล่าสุด</h3>
+            <h3 class="text-xl font-semibold text-gray-700 mb-4">
+              ภาพรวม Dashboard <span id="dashboard-date-range" class="text-base font-normal text-gray-500"></span>
+            </h3>
+            <div id="recent-activity-feed" class="bg-white p-4 rounded-lg shadow-md">
+              <p class="text-center text-gray-500 py-4">กำลังโหลดกิจกรรม...</p>
+            </div>
+          </div>
+
+          <div class="mt-8">
+            <h3 class="text-xl font-semibold text-gray-700 mb-4">สรุปภาระงานของช่าง (งานที่เปิดอยู่)</h3>
+            <div class="bg-white rounded-lg shadow-md overflow-hidden">
+              <table class="min-w-full">
+                <thead class="bg-gray-50">
+                  <tr>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      ผู้ปฏิบัติงาน</th>
+                    <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">จำนวนงาน
+                    </th>
+                  </tr>
+                </thead>
+                <tbody id="workload-table-body" class="bg-white divide-y divide-gray-200">
+                  <tr>
+                    <td colspan="2" class="text-center text-gray-500 py-4">กำลังโหลดข้อมูล...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+        <!-- End Dashboard section -->
+        <!-- Login Section -->
+        <div id="loginSection" class="flex-grow flex items-center justify-center p-4 animate-fadeIn">
+          <div class="w-full max-w-md">
+            <div class="card bg-white">
+              <div class="bg-gradient p-6 text-center">
+                <div class="university-logo">
+                  <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 1L1 6L12 11L23 6L12 1Z" fill="#2c7744" />
+                    <path d="M19 9V14.5C19 17 16 19 12 19C8 19 5 17 5 14.5V9" stroke="#2c7744" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round" />
+                    <path d="M12 22C10.9 22 10 21.1 10 20V16H14V20C14 21.1 13.1 22 12 22Z" fill="#f9e076" />
+                  </svg>
+                </div>
+                <h1 class="text-2xl font-bold text-white mb-1">
+                  มหาวิทยาลัยราชภัฎ
+                </h1>
+                <p class="text-white opacity-90">ระบบสารสนเทศเพื่อการแจ้งซ่อมคอมพิวเตอร์</p>
+                <p class="text-white opacity-90">สำนักวิทยบริการฯ </p>
+                <p class="text-white opacity-90">งานติดตั้งและซ่อมบำรุง</p>
+              </div>
+
+              <div class="p-8">
+                <div class="mb-6">
+                  <label for="email" class="block text-gray-700 font-medium mb-2">
+                    <i class="fas fa-envelope mr-2 text-primary"></i>อีเมล
+                  </label>
+                  <div class="input-with-icon">
+                    <i class="fas fa-envelope input-icon"></i>
+                    <input type="email" id="email" class="input-field w-full" placeholder="example@email.com" />
+                  </div>
+                </div>
+
+                <div class="mb-8">
+                  <label for="phone" class="block text-gray-700 font-medium mb-2">
+                    <i class="fas fa-phone-alt mr-2 text-primary"></i>เบอร์โทรภายใน
+                    (รหัส 4 หลัก)
+                  </label>
+                  <div class="input-with-icon">
+                    <i class="fas fa-phone-alt input-icon"></i>
+                    <input type="text" id="phone" class="input-field w-full" placeholder="1234" maxlength="4" />
+                  </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-4">
+                  <button id="loginBtn" class="btn btn-primary flex-1 flex items-center justify-center">
+                    <i class="fas fa-sign-in-alt mr-2"></i>เข้าสู่ระบบ
+                  </button>
+                  <button id="repairBtn" class="btn btn-secondary flex-1 flex items-center justify-center">
+                    <i class="fas fa-tools mr-2"></i>ระบบสารสนเทศเพื่อการแจ้งซ่อมคอมพิวเตอร์ โดยไม่ต้อง Login2
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-4 text-center text-sm text-gray-600">
+              <p>งานติดตั้งและซ่อมบำรุง ติดต่อ 6532, 6533</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Repair Form Section (Hidden by default) -->
+        <div id="repairFormSection" class="hidden flex-grow p-4 bg-gray-50">
+          <div class="container mx-auto max-w-4xl pb-16">
+            <div class="text-center mb-6 animate-fadeIn">
+              <div class="university-logo mx-auto">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M12 1L1 6L12 11L23 6L12 1Z" fill="#2c7744" />
+                  <path d="M19 9V14.5C19 17 16 19 12 19C8 19 5 17 5 14.5V9" stroke="#2c7744" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M12 22C10.9 22 10 21.1 10 20V16H14V20C14 21.1 13.1 22 12 22Z" fill="#f9e076" />
+                </svg>
+              </div>
+              <h1 class="text-2xl font-bold text-primary mb-1">
+                มหาวิทยาลัยราชภัฎ
+              </h1>
+              <p class="text-gray-600">
+                โปรแกรมระบบแจ้งซ่อม โดย งานติดตั้งและซ่อมบำรุง
+              </p>
+            </div>
+
+            <!-- Progress Steps -->
+            <div class="steps mb-8 animate-fadeIn">
+              <div class="step active" id="step1">
+                <div class="step-icon">
+                  <i class="fas fa-user"></i>
+                </div>
+                <div class="step-text">ข้อมูลผู้แจ้ง</div>
+              </div>
+              <div class="step" id="step2">
+                <div class="step-icon">
+                  <i class="fas fa-tools"></i>
+                </div>
+                <div class="step-text">รายละเอียดการซ่อม</div>
+              </div>
+              <div class="step" id="step3">
+                <div class="step-icon">
+                  <i class="fas fa-check"></i>
+                </div>
+                <div class="step-text">ยืนยันข้อมูล</div>
+              </div>
+            </div>
+
+            <form id="repairForm">
+              <!-- Hidden Fields -->
+              <input type="hidden" id="uuid" name="uuid" />
+              <input type="hidden" id="lineUserId" name="lineUserId" />
+              <input type="hidden" id="linePictureUrl" name="linePictureUrl" />
+              <input type="hidden" id="lineDisplayName" name="lineDisplayName" />
+              <input type="hidden" id="role" name="role" />
+              <input type="hidden" id="imageBase64" name="imageBase64" />
+              <input type="hidden" id="imageName" name="imageName" />
+              <input type="hidden" id="imageMimeType" name="imageMimeType" />
+
+              <!-- Step 1: User Information Section -->
+              <div id="userInfoSection" class="animate-fadeIn">
+                <div class="form-section">
+                  <h2 class="text-xl font-semibold section-title">
+                    <i class="fas fa-user-circle icon-pulse"></i>
+                    ข้อมูลผู้แจ้ง
+                  </h2>
+
+                  <div class="mb-6 relative">
+                    <label for="searchName" class="block text-gray-700 font-medium mb-2">ค้นหาชื่อผู้แจ้ง</label>
+                    <div class="input-with-icon relative">
+                      <i class="fas fa-search input-icon"></i>
+                      <input type="text" id="searchName" class="input-field w-full"
+                        placeholder="พิมพ์ชื่อ-นามสกุล เพื่อค้นหาข้อมูล...หรือกรอกข้อมูลเอง" />
+                      <div class="search-loading" id="searchLoading">
+                        <div class="search-spinner"></div>
+                      </div>
+                      <div id="searchDropdown" class="search-dropdown">
+                        <!-- Search results will be populated here -->
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <label for="ticketId" class="block text-gray-700 font-medium mb-2">รหัสใบแจ้งซ่อม</label>
+                      <div class="input-with-icon">
+                        <i class="fas fa-ticket-alt input-icon"></i>
+                        <input type="text" id="ticketId" name="ticketId" class="input-field w-full bg-gray-100"
+                          readonly />
+                      </div>
+                      <p class="text-xs text-gray-500 mt-1">
+                        รหัสจะถูกสร้างโดยอัตโนมัติ
+                      </p>
+                    </div>
+
+                    <div>
+                      <label for="userName" class="block text-gray-700 font-medium mb-2">ชื่อผู้แจ้ง <span
+                          class="text-red-500">*</span></label>
+                      <div class="input-with-icon">
+                        <i class="fas fa-user input-icon"></i>
+                        <input type="text" id="userName" name="userName" class="input-field w-full" required />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label for="userEmail" class="block text-gray-700 font-medium mb-2">อีเมล <span
+                          class="text-red-500">*</span></label>
+                      <div class="input-with-icon">
+                        <i class="fas fa-envelope input-icon"></i>
+                        <input type="email" id="userEmail" name="userEmail" class="input-field w-full" required />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label for="userPosition" class="block text-gray-700 font-medium mb-2">ตำแหน่ง <span
+                          class="text-red-500">*</span></label>
+                      <div class="input-with-icon">
+                        <i class="fas fa-id-badge input-icon"></i>
+                        <input type="text" id="userPosition" name="userPosition" class="input-field w-full" required />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label for="userDepartment" class="block text-gray-700 font-medium mb-2">หน่วยงาน <span
+                          class="text-red-500">*</span></label>
+                      <div class="input-with-icon">
+                        <i class="fas fa-building input-icon"></i>
+                        <input type="text" id="userDepartment" name="userDepartment" class="input-field w-full"
+                          required />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label for="userLocation" class="block text-gray-700 font-medium mb-2">สถานที่ตั้ง <span
+                          class="text-red-500">*</span></label>
+                      <div class="input-with-icon">
+                        <i class="fas fa-map-marker-alt input-icon"></i>
+                        <input type="text" id="userLocation" name="userLocation" class="input-field w-full" required />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label for="userPhone" class="block text-gray-700 font-medium mb-2">เบอร์โทร (เบอร์ภายในรหัส 4
+                        หลัก)
+                        <span class="text-red-500">*</span></label>
+                      <div class="input-with-icon">
+                        <i class="fas fa-phone-alt input-icon"></i>
+                        <input type="text" id="userPhone" name="userPhone" class="input-field w-full" maxlength="4"
+                          required />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex justify-between mt-6">
+                  <button type="button" class="btn btn-secondary cancel-repair-btn flex items-center">
+      <i class="fas fa-times mr-2"></i> ยกเลิก
+  </button>
+                  <button type="button" id="nextToStep2" class="btn btn-primary flex items-center">
+    ถัดไป <i class="fas fa-arrow-right ml-2"></i>
+  </button>
+                </div>
+              </div>
+
+              <!-- Step 2: Repair Details Section -->
+              <div id="repairDetailsSection" class="hidden animate-fadeIn">
+                <div class="form-section">
+                  <h2 class="text-xl font-semibold section-title">
+                    <i class="fas fa-tools icon-spin"></i>
+                    รายละเอียดการแจ้งซ่อม
+                  </h2>
+
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div>
+                      <label for="repairDate" class="block text-gray-700 font-medium mb-2">วันที่แจ้ง <span
+                          class="text-red-500">*</span></label>
+                      <div class="input-with-icon">
+                        <i class="fas fa-calendar-alt input-icon"></i>
+                        <input type="date" id="repairDate" name="repairDate" class="input-field w-full" required />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label for="repairTime" class="block text-gray-700 font-medium mb-2">เวลาที่แจ้ง <span
+                          class="text-red-500">*</span></label>
+                      <div class="input-with-icon">
+                        <i class="fas fa-clock input-icon"></i>
+                        <input type="time" id="repairTime" name="repairTime" class="input-field w-full" required />
+                      </div>
+                    </div>
+
+                    <div class="mb-6 hidden" id="equipmentHistoryContainer">
+                      <label for="equipmentHistory" class="block text-gray-700 font-medium mb-2">
+                        <i class="fas fa-history mr-2 text-primary"></i>หรือเลือกจากประวัติการแจ้งซ่อม
+                      </label>
+                      <select id="equipmentHistory" class="input-field w-full cursor-pointer">
+                        </select>
+                      <p class="text-xs text-gray-500 mt-1">
+                        หากเป็นครุภัณฑ์ใหม่ กรุณากรอกข้อมูลในช่องด้านล่างได้เลย
+                      </p>
+                    </div>
+
+                    <div>
+                      <label for="equipmentName" class="block text-gray-700 font-medium mb-2">ชื่อครุภัณฑ์ <span
+                          class="text-red-500">*</span></label>
+                      <div class="input-with-icon">
+                        <i class="fas fa-desktop input-icon"></i>
+                        <input type="text" id="equipmentName" name="equipmentName" class="input-field w-full"
+                          required />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label for="equipmentId" class="block text-gray-700 font-medium mb-2">หมายเลขครุภัณฑ์ <span
+                          class="text-red-500">*</span></label>
+                      <div class="input-with-icon">
+                        <i class="fas fa-barcode input-icon"></i>
+                        <input type="text" id="equipmentId" name="equipmentId" class="input-field w-full" required />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="mb-6">
+                    <label for="problemDesc" class="block text-gray-700 font-medium mb-2">ลักษณะอาการเสีย <span
+                        class="text-red-500">*</span></label>
+                    <div class="input-with-icon">
+                      <i class="fas fa-exclamation-circle input-icon" style="top: 15px"></i>
+                      <textarea id="problemDesc" name="problemDesc" rows="4" class="input-field w-full"
+                        required></textarea>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block text-gray-700 font-medium mb-2">แนบรูปภาพ (ถ้ามี - สูงสุด 1 รูป ไม่เกิน
+                      5MB)</label>
+                    <div class="file-upload">
+                      <label for="imageUpload" class="file-upload-label">
+                        <div class="text-center">
+                          <i class="fas fa-cloud-upload-alt text-3xl text-gray-400 mb-2"></i>
+                          <p>คลิกหรือลากไฟล์มาวางที่นี่</p>
+                          <p class="text-xs text-gray-500 mt-1">
+                            รองรับไฟล์ JPG, PNG, GIF
+                          </p>
+                        </div>
+                      </label>
+                      <input type="file" id="imageUpload" name="imageUpload" accept="image/*" />
+                    </div>
+                    <div id="imagePreview" class="mt-4 hidden">
+                      <div class="relative inline-block">
+                        <img id="previewImg" class="max-h-40 rounded border" alt="ตัวอย่างรูปภาพ" />
+                        <button type="button" id="removeImage"
+                          class="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center">
+                          <i class="fas fa-times"></i>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex justify-between mt-6">
+                  <button type="button" id="backToStep1" class="btn bg-gray-200 text-gray-700 hover:bg-gray-300 flex items-center">
+    <i class="fas fa-arrow-left mr-2"></i> ย้อนกลับ
+  </button>
+                  <button type="button" class="btn btn-secondary cancel-repair-btn flex items-center">
+      <i class="fas fa-times mr-2"></i> ยกเลิก
+  </button>
+                  <button type="button" id="nextToStep3" class="btn btn-primary flex items-center">
+    ถัดไป <i class="fas fa-arrow-right ml-2"></i>
+  </button>
+                </div>
+              </div>
+
+              <!-- Step 3: Confirmation Section -->
+              <div id="confirmationSection" class="hidden animate-fadeIn">
+                <div class="form-section">
+                  <h2 class="text-xl font-semibold section-title">
+                    <i class="fas fa-check-circle icon-bounce"></i>
+                    ยืนยันข้อมูลการแจ้งซ่อม
+                  </h2>
+
+                  <div class="bg-gray-50 p-6 rounded-lg border border-gray-200 mb-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <p class="text-sm text-gray-500">รหัสใบแจ้งซ่อม</p>
+                        <p class="font-medium" id="confirm-ticketId"></p>
+                      </div>
+                      <div>
+                        <p class="text-sm text-gray-500">ชื่อผู้แจ้ง</p>
+                        <p class="font-medium" id="confirm-userName"></p>
+                      </div>
+                      <div>
+                        <p class="text-sm text-gray-500">อีเมล</p>
+                        <p class="font-medium" id="confirm-userEmail"></p>
+                      </div>
+                      <div>
+                        <p class="text-sm text-gray-500">ตำแหน่ง</p>
+                        <p class="font-medium" id="confirm-userPosition"></p>
+                      </div>
+                      <div>
+                        <p class="text-sm text-gray-500">หน่วยงาน</p>
+                        <p class="font-medium" id="confirm-userDepartment"></p>
+                      </div>
+                      <div>
+                        <p class="text-sm text-gray-500">สถานที่ตั้ง</p>
+                        <p class="font-medium" id="confirm-userLocation"></p>
+                      </div>
+                      <div>
+                        <p class="text-sm text-gray-500">เบอร์โทร</p>
+                        <p class="font-medium" id="confirm-userPhone"></p>
+                      </div>
+                      <div>
+                        <p class="text-sm text-gray-500">วันที่และเวลาแจ้ง</p>
+                        <p class="font-medium" id="confirm-dateTime"></p>
+                      </div>
+                      <div>
+                        <p class="text-sm text-gray-500">ชื่อครุภัณฑ์</p>
+                        <p class="font-medium" id="confirm-equipmentName"></p>
+                      </div>
+                      <div>
+                        <p class="text-sm text-gray-500">หมายเลขครุภัณฑ์</p>
+                        <p class="font-medium" id="confirm-equipmentId"></p>
+                      </div>
+                    </div>
+
+                    <div class="mt-4">
+                      <p class="text-sm text-gray-500">ลักษณะอาการเสีย</p>
+                      <p class="font-medium" id="confirm-problemDesc"></p>
+                    </div>
+
+                    <div class="mt-4" id="confirm-imageContainer">
+                      <p class="text-sm text-gray-500">รูปภาพแนบ</p>
+                      <div id="confirm-imagePreview" class="mt-2 hidden">
+                        <img id="confirm-previewImg" class="max-h-40 rounded border" alt="รูปภาพแนบ" />
+                      </div>
+                      <p id="confirm-noImage" class="text-gray-500 italic">
+                        ไม่มีรูปภาพแนบ
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-6">
+                    <div class="flex">
+                      <div class="flex-shrink-0">
+                        <i class="fas fa-exclamation-triangle text-yellow-400"></i>
+                      </div>
+                      <div class="ml-3">
+                        <h3 class="text-sm font-medium text-yellow-800">
+                          หมายเหตุ เงื่อนไขการซ่อม
+                        </h3>
+                        <div class="mt-2 text-sm text-yellow-700">
+                          <ol class="list-decimal pl-5 space-y-2">
+                            <li>
+                              เพื่อความปลอดภัยของข้อมูลในเครื่อง
+                              กรุณาสำรองข้อมูลก่อนนำเครื่องส่งซ่อม
+                              <span class="font-bold">"กรณีข้อมูลสูญหายจะไม่รับผิดชอบ ในทุกกรณี"</span>
+                            </li>
+                            <li>
+                              กรุณาตรวจสอบอุปกรณ์ต่างๆ ก่อนนำเครื่องส่งซ่อม
+                              <span class="font-bold">"กรณีสูญหายจะไม่รับผิดชอบ ในทุกกรณี"</span>
+                            </li>
+                            <li>ติดตั้งเฉพาะโปรแกรมที่ถูกลิขสิทธิ์เท่านั้น</li>
+                          </ol>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="custom-checkbox">
+                      <input type="checkbox" id="termsAgree" name="termsAgree" required />
+                      <span class="checkmark"></span>
+                      <span>ข้าพเจ้ารับทราบและยอมรับ
+                        <a href="#" id="showPdpaModalLink"
+                          class="text-primary hover:underline font-medium">เงื่อนไขการให้บริการและนโยบายความเป็นส่วนตัว</a>
+                      </span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="flex justify-between mt-6">
+                  <button type="button" id="backToStep2" class="btn bg-gray-200 text-gray-700 hover:bg-gray-300 flex items-center">
+      <i class="fas fa-arrow-left mr-2"></i> ย้อนกลับ
+  </button>
+                  <button type="button" class="btn btn-secondary cancel-repair-btn flex items-center">
+      <i class="fas fa-times mr-2"></i> ยกเลิก
+  </button>
+                  <button type="submit" id="submitBtn" class="btn btn-primary flex items-center">
+    <i class="fas fa-paper-plane mr-2"></i> ส่งข้อมูลแจ้งซ่อม
+  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Datatable Section -->
+        <div id="datatableSection" class="hidden">
+          <?!= include('datatable'); ?>
+        </div>
+        <div id="userDashboardSection" class="hidden">
+          <h2 class="text-2xl font-semibold leading-tight mb-4">หน้าหลักของคุณ</h2>
+          <div class="card bg-white p-6">
+            <h3 class="text-xl font-semibold text-primary mb-4">
+              <i class="fas fa-history mr-2"></i>ประวัติการแจ้งซ่อมล่าสุด
+            </h3>
+            <div id="repair-history-container">
+              <p id="history-loading-indicator" class="text-center text-gray-500 py-4">กำลังโหลดข้อมูล...</p>
+            </div>
+          </div>
+        </div>
+        <!-- Calendar Section พิ่มปุ่มรีเฟรชปฏิทิน -->
+        <div id="calendarSection" class="hidden h-full flex flex-col p-4">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-2xl font-semibold leading-tight">ปฏิทินปฏิบัติงาน</h2>
+            <button id="refreshCalendarBtn" class="btn btn-secondary flex items-center">
+      <i class="fas fa-sync-alt mr-2"></i> รีเฟรช
+    </button>
+          </div>
+          <div class="flex-grow rounded-lg overflow-hidden shadow-md">
+            <?!= include('calendar'); ?>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="bg-gradient text-white py-4 mt-auto">
+          <div class="container mx-auto px-4 text-center">
+            <div class="flex items-center justify-center mb-2">
+              <i class="fas fa-tools mr-2"></i>
+              <p>งานติดตั้งและซ่อมบำรุง ติดต่อ 6532, 6533</p>
+            </div>
+            <p class="text-sm opacity-80">
+              © มหาวิทยาลัยราชภัฎ - ระบบสารสนเทศเพื่อการแจ้งซ่อมคอมพิวเตอร์
+            </p>
+          </div>
+        </footer>
+
+        <?!= include('v3_javascript'); ?>
+
+        <div id="pdpaModal" class="fixed inset-0 z-50 hidden overflow-y-auto" aria-labelledby="modal-title"
+          role="dialog" aria-modal="true">
+          <div class="flex items-end justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+
+            <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true"></div>
+
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+
+            <div
+              class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:w-full sm:max-w-2xl">
+              <!-- Modal Header -->
+              <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4 border-b border-gray-200">
+                <div class="sm:flex sm:items-start">
+                  <div
+                    class="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-green-100 sm:mx-0 sm:h-10 sm:w-10">
+                    <i class="fas fa-shield-alt text-green-600"></i>
+                  </div>
+                  <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
+                    <h3 class="text-lg leading-6 font-medium text-gray-900" id="modal-title">
+                      นโยบายคุ้มครองข้อมูลส่วนบุคคล (PDPA)
+                    </h3>
+                  </div>
+                </div>
+              </div>
+              <!-- Modal Body (Scrollable) -->
+              <div class="px-4 py-5 sm:p-6" style="max-height: 60vh; overflow-y: auto;">
+                <div class="text-sm text-gray-600 space-y-4">
+                  <p>ตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 และที่แก้ไขเพิ่มเติม
+                    ("พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล") มหาวิทยาลัยราชภัฏ ("มหาวิทยาลัย")
+                    ตระหนักถึงความสำคัญของการคุ้มครองข้อมูลส่วนบุคคลของท่าน (ซึ่งต่อไปนี้จะเรียกว่า "ผู้ใช้บริการ")</p>
+                  <p>ในการนี้ สำนักวิทยบริการและเทคโนโลยีสารสนเทศของมหาวิทยาลัย ("สำนักวิทยบริการฯ")
+                    ในฐานะผู้ให้บริการระบบสารสนเทศเพื่อการแจ้งซ่อมคอมพิวเตอร์("ระบบสารสนเทศเพื่อการแจ้งซ่อมคอมพิวเตอร์") ขอแจ้งให้ท่านทราบถึงนโยบายการเก็บรวบรวม ใช้
+                    และเปิดเผยข้อมูลส่วนบุคคลของท่าน ดังนี้</p>
+                  <p class="font-semibold">วัตถุประสงค์ในการเก็บรวบรวมข้อมูลส่วนบุคคล:</p>
+                  <ul class="list-disc pl-5 space-y-2">
+                    <li>เพื่อใช้ในการลงทะเบียนและยืนยันตัวตนในการเข้าใช้งานระบบแจ้งซ่อม</li>
+                    <li>เพื่อใช้ในการติดต่อประสานงานกับผู้แจ้งซ่อมเกี่ยวกับสถานะการซ่อม</li>
+                    <li>เพื่อจัดเก็บประวัติการแจ้งซ่อมและให้บริการแก่ผู้ใช้บริการในครั้งถัดไป</li>
+                    <li>เพื่อใช้ในการประเมินคุณภาพและความพึงพอใจต่อการให้บริการ</li>
+                    <li>เพื่อจัดทำรายงานสถิติการแจ้งซ่อมในภาพรวมของมหาวิทยาลัย</li>
+                    <li>เพื่อใช้ในการเบิกจ่ายวัสดุ อุปกรณ์ที่เกี่ยวข้องกับการซ่อมบำรุง</li>
+                    <li>เพื่อเผยแพร่ผลการดำเนินงานของสำนักวิทยบริการฯ (โดยไม่ระบุข้อมูลส่วนบุคคลที่สามารถระบุตัวตนได้)
+                    </li>
+                  </ul>
+                  <p>ทั้งนี้ สำนักวิทยบริการและเทคโนโลยีสารสนเทศจะจัดเก็บข้อมูลของท่านไว้เป็นความลับ
+                    และจะไม่เปิดเผยข้อมูลของท่านต่อบุคคลภายนอก เว้นแต่จะได้รับความยินยอมจากท่าน
+                    หรือเป็นไปตามที่กฎหมายกำหนด</p>
+                  <p>การกด "ยอมรับ" ถือว่าท่านได้อ่านและเข้าใจข้อความข้างต้น และยินยอมให้สำนักวิทยบริการฯ เก็บรวมรวม ใช้
+                    และเปิดเผยข้อมูลส่วนบุคคลของท่านตามวัตถุประสงค์ที่ได้แจ้งไว้</p>
+                </div>
+              </div>
+              <!-- Modal Footer -->
+              <div
+                class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse border-t border-gray-200 flex-shrink-0">
+                <button type="button" id="closePdpaModalBtn" class="btn btn-primary w-full sm:w-auto">
+                  เข้าใจแล้ว
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="drilldownModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+  <div class="relative top-10 mx-auto p-5 border w-full max-w-4xl shadow-lg rounded-md bg-white">
+    <div class="flex justify-between items-center pb-3 border-b">
+      <h3 class="text-2xl font-bold text-gray-800" id="drilldown-title">รายละเอียดข้อมูล</h3>
+      <button id="closeDrilldownModalBtn" type="button" class="cursor-pointer z-50">
+        <span class="text-black h-6 w-6 text-2xl block py-0">&times;</span>
+      </button>
+    </div>
+    <div class="my-5 max-h-[70vh] overflow-y-auto pr-4">
+      <div id="drilldown-loading" class="text-center py-8">
+         <div class="spinner"></div>
+         <p class="mt-4 text-gray-600">กำลังโหลดข้อมูล...</p>
+      </div>
+      <div id="drilldown-content" class="hidden">
+        <table class="min-w-full divide-y divide-gray-200">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">รหัส</th>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">ผู้แจ้ง</th>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">ครุภัณฑ์</th>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">สถานะ</th>
+              <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Action</th>
+            </tr>
+          </thead>
+          <tbody id="drilldown-table-body" class="bg-white divide-y divide-gray-200">
+            </tbody>
+        </table>
+      </div>
+    </div>
+     <div class="flex justify-end pt-2 border-t">
+      <button id="closeDrilldownModalBtn2" type="button" class="btn bg-gray-200 text-gray-700 hover:bg-gray-300">ปิด</button>
+    </div>
+  </div>
+</div>
+
+        <div id="actionModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+          <div class="relative top-10 mx-auto p-5 border w-full max-w-3xl shadow-lg rounded-md bg-white">
+            <div class="flex justify-between items-center pb-3 border-b">
+              <h3 class="text-2xl font-bold text-gray-800">จัดการงานซ่อม - Ticket: <span id="modal-ticket-id"></span>
+              </h3>
+              <button id="closeActionModalBtn" type="button" class="cursor-pointer z-50">
+        <span class="text-black h-6 w-6 text-2xl block py-0">&times;</span>
+        </button>
+            </div>
+
+            <div class="my-5 max-h-[70vh] overflow-y-auto pr-4">
+              <form id="actionForm" novalidate>
+                <input type="hidden" id="action-ticketId">
+
+                <fieldset disabled class="mb-4">
+                  <legend class="text-lg font-semibold mb-2 text-primary flex items-center">
+                    <i class="fas fa-user-circle mr-2"></i>ข้อมูลผู้แจ้ง
+                  </legend>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div><label class="block text-xs font-medium text-gray-500">ชื่อผู้แจ้ง</label><input type="text" class="input-field w-full bg-gray-100" id="action-userName">
+                    </div>
+                    <div><label class="block text-xs font-medium text-gray-500">เบอร์โทร</label><input type="text" class="input-field w-full bg-gray-100" id="action-userPhone">
+                    </div>
+                    <div class="col-span-1 md:col-span-2">
+                      <label class="block text-xs font-medium text-gray-500">หน่วยงาน</label><input type="text" class="input-field w-full bg-gray-100" id="action-userDepartment">
+                    </div>
+                  </div>
+                </fieldset>
+
+                <fieldset disabled class="mb-4">
+                  <legend class="text-lg font-semibold mb-2 text-primary flex items-center">
+                    <i class="fas fa-file-alt mr-2"></i>รายละเอียดการแจ้ง
+                  </legend>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div><label class="block text-xs font-medium text-gray-500">วันที่แจ้ง</label><input type="text" class="input-field w-full bg-gray-100" id="action-submissionDate">
+                    </div>
+                    <div><label class="block text-xs font-medium text-gray-500">เวลาที่แจ้ง</label><input type="text" class="input-field w-full bg-gray-100" id="action-submissionTime">
+                    </div>
+                    <div><label class="block text-xs font-medium text-gray-500">ชื่อครุภัณฑ์</label><input type="text" class="input-field w-full bg-gray-100" id="action-equipmentName">
+                    </div>
+                    <div><label class="block text-xs font-medium text-gray-500">หมายเลขครุภัณฑ์</label><input type="text" class="input-field w-full bg-gray-100" id="action-equipmentId">
+                    </div>
+                    <div class="col-span-1 md:col-span-2">
+                      <label class="block text-xs font-medium text-gray-500">ลักษณะอาการเสีย</label><textarea class="input-field w-full bg-gray-100" id="action-problemDesc" rows="3"></textarea>
+                    </div>
+                  </div>
+                </fieldset>
+
+                <fieldset id="technician-fieldset">
+                  <legend class="text-lg font-semibold mb-2 text-primary flex items-center">
+                    <i class="fas fa-wrench mr-2"></i>การดำเนินการของเจ้าหน้าที่
+                  </legend>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label for="action-workDate" class="block text-sm font-medium text-gray-700">วันที่ปฏิบัติงาน</label>
+                      <input type="date" class="input-field w-full" id="action-workDate">
+                    </div>
+                    <div>
+                      <label for="action-workTime" class="block text-sm font-medium text-gray-700">เวลาที่ปฏิบัติงาน</label>
+                      <input type="time" class="input-field w-full" id="action-workTime">
+                    </div>
+                    <div>
+                      <label for="action-operator" class="block text-sm font-medium text-gray-700">ผู้ปฏิบัติงาน</label>
+                      <select class="input-field w-full" id="action-operator">
+                        <option value="">-- เลือกผู้รับผิดชอบ --</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label for="action-status" class="block text-sm font-medium text-gray-700">สถานะ</label>
+                      <select class="input-field w-full" id="action-status">
+                        <option value="รอรับเรื่อง">รอรับเรื่อง</option>
+                        <option value="กำลังดำเนินการ">กำลังดำเนินการ</option>
+                        <option value="เสร็จสิ้น">เสร็จสิ้น</option>
+                      <option value="ส่งซ่อมภายนอก">ส่งซ่อมภายนอก</option>
+                  <option value="ยกเลิก">ยกเลิก</option>
+                </select>
+                    </div>
+                    <div class="col-span-1 md:col-span-2">
+                      <label for="action-solution" class="block text-sm font-medium text-gray-700">สรุปการแก้ไข/หมายเหตุ</label>
+                      <textarea class="input-field w-full" id="action-solution" rows="3" placeholder="เช่น เปลี่ยน Power Supply, ติดตั้งไดรเวอร์ใหม่"></textarea>
+                    </div>
+                  </div>
+                </fieldset>
+            </div>
+            <div class="flex justify-end pt-2 border-t">
+              <button id="cancelActionModalBtn" type="button" class="btn bg-gray-200 text-gray-700 hover:bg-gray-300 mr-2">ปิด</button>
+              <button id="saveActionButton" type="button" class="btn btn-primary">บันทึกการเปลี่ยนแปลง</button>
+            </div>
+          </div>
+        </div>
+
+
+
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>
